@@ -8,7 +8,7 @@ from typing import Any
 
 from homeassistant.components import persistent_notification
 from homeassistant.config_entries import ConfigEntry
-from homeassistant.core import HomeAssistant
+from homeassistant.core import HomeAssistant, callback
 from homeassistant.helpers.storage import Store
 from homeassistant.helpers.update_coordinator import DataUpdateCoordinator, UpdateFailed
 
@@ -29,8 +29,10 @@ class BusTimesDataUpdateCoordinator(DataUpdateCoordinator[dict[str, Any]]):
     ) -> None:
         self.entry = entry
         self.client = client
-        self._announcement_store = Store(hass, 1, f"{DOMAIN}.announcements.{entry.entry_id}")
-        self._seen_announcements: set[str] | None = None
+        self._announcement_store = Store(hass, 1, f"{DOMAIN}.acknowledged_announcements.{entry.entry_id}")
+        self._acknowledged: set[str] | None = None
+        self._displayed: set[str] = set()
+        entry.async_on_unload(persistent_notification.async_register_callback(hass, self._notification_updated))
         scan_interval = entry.options.get(
             CONF_SCAN_INTERVAL,
             entry.data.get(CONF_SCAN_INTERVAL, DEFAULT_SCAN_INTERVAL),
@@ -59,13 +61,12 @@ class BusTimesDataUpdateCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         return payload
 
     async def _async_announcements(self, notices: Any) -> None:
-        """Deliver each notice once, even across restarts and dismissals."""
+        """Restore active notices unless the user has dismissed them."""
         if not isinstance(notices, list) or not notices:
             return
-        if self._seen_announcements is None:
+        if self._acknowledged is None:
             stored = await self._announcement_store.async_load()
-            self._seen_announcements = set(stored.get("seen", [])) if isinstance(stored, dict) else set()
-        changed = False
+            self._seen_announcements = set(stored.get("acknowledged", [])) if isinstance(stored, dict) else set()
         for notice in notices:
             if not isinstance(notice, dict):
                 continue
@@ -79,6 +80,7 @@ class BusTimesDataUpdateCoordinator(DataUpdateCoordinator[dict[str, Any]]):
             if notice_id in self._seen_announcements:
                 continue
             severity = {"warning": "Warning", "maintenance": "Maintenance"}.get(notice.get("severity") if isinstance(notice.get("severity"), str) else "", "Information")
+            self._displayed.add(notice_id)
             persistent_notification.async_create(
                 self.hass,
                 message=f"**{severity}: {title[:150]}**\n\n{message[:4000]}",
