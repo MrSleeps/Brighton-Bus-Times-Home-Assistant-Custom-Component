@@ -81,8 +81,8 @@ class BusTimesDataUpdateCoordinator(DataUpdateCoordinator[dict[str, Any]]):
             severity = {"warning": "Warning", "maintenance": "Maintenance"}.get(notice.get("severity") if isinstance(notice.get("severity"), str) else "", "Information")
             persistent_notification.async_create(
                 self.hass,
-                message=message[:4000],
-                title=f"Brighton Bus Times — {severity}: {title[:150]}",
+                message=f"**{severity}: {title[:150]}**\n\n{message[:4000]}",
+                title="Brighton Bus Times",
                 notification_id=f"{DOMAIN}_{self.entry.entry_id}_{notice_id}",
             )
             self._seen_announcements.add(notice_id)
