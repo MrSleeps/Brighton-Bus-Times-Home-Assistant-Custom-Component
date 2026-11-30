@@ -61,12 +61,12 @@ class BusTimesDataUpdateCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         return payload
 
     async def _async_announcements(self, notices: Any) -> None:
-        """Restore active notices unless the user has dismissed them."""
-        if not isinstance(notices, list) or not notices:
+        """Restore active notices unless explicitly dismissed."""
+        if not isinstance(notices, list):
             return
         if self._acknowledged is None:
             stored = await self._announcement_store.async_load()
-            self._seen_announcements = set(stored.get("acknowledged", [])) if isinstance(stored, dict) else set()
+            self._acknowledged = set(stored.get("acknowledged", [])) if isinstance(stored, dict) else set()
         for notice in notices:
             if not isinstance(notice, dict):
                 continue
@@ -77,17 +77,34 @@ class BusTimesDataUpdateCoordinator(DataUpdateCoordinator[dict[str, Any]]):
                 continue
             if not isinstance(title, str) or not isinstance(message, str) or not title.strip() or not message.strip():
                 continue
-            if notice_id in self._seen_announcements:
+            if notice_id in self._acknowledged or notice_id in self._displayed:
                 continue
             severity = {"warning": "Warning", "maintenance": "Maintenance"}.get(notice.get("severity") if isinstance(notice.get("severity"), str) else "", "Information")
-            self._displayed.add(notice_id)
             persistent_notification.async_create(
                 self.hass,
                 message=f"**{severity}: {title[:150]}**\n\n{message[:4000]}",
                 title="Brighton Bus Times",
                 notification_id=f"{DOMAIN}_{self.entry.entry_id}_{notice_id}",
             )
-            self._seen_announcements.add(notice_id)
+            self._displayed.add(notice_id)
+
+    @callback
+    def _notification_updated(self, update_type: Any, notifications: dict) -> None:
+        """Persist explicit removals of our notifications."""
+        if update_type != persistent_notification.UpdateType.REMOVED or self._acknowledged is None:
+            return
+        prefix = f"{DOMAIN}_{self.entry.entry_id}_"
+        changed = False
+        for notification_id in notifications:
+            if not notification_id.startswith(prefix):
+                continue
+            notice_id = notification_id[len(prefix):]
+            if notice_id not in self._displayed:
+                continue
+            self._displayed.discard(notice_id)
+            self._acknowledged.add(notice_id)
             changed = True
         if changed:
-            await self._announcement_store.async_save({"seen": sorted(self._seen_announcements)})
+            self._announcement_store.async_delay_save(
+                lambda: {"acknowledged": sorted(self._acknowledged or set())}, 0
+            )
