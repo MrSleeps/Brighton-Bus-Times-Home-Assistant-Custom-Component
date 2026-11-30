@@ -164,6 +164,10 @@ Download the latest release and replace the existing contents of:
 
 Restart Home Assistant afterwards. A browser or app refresh may also be needed when the bundled card changes.
 
+## Service announcements
+
+Brighton Bus Times can deliver occasional service notices, including planned maintenance and fair usage updates, through the existing departures API. These appear as persistent Home Assistant notifications, once per announcement per configured integration entry. Dismissing a notice will not cause it to reappear on the next poll or restart. No email address or additional polling is required.
+
 ## Troubleshooting
 
 ### The integration does not appear
