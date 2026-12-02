@@ -19,9 +19,7 @@ It creates one **Next departure** sensor for each selected stop and includes an 
 
 ## Installation
 
-### Option 1: HACS custom repository (recommended)
-
-[HACS](https://www.hacs.xyz/) must already be installed and configured.
+### Option 1: Marketplace (recommended)
 
 1. Open **Marketplace** in Home Assistant.
 2. Find and open **Brighton Bus Times** in Marketplace.
