@@ -4,9 +4,6 @@ A custom Home Assistant integration for live and scheduled bus departures in Bri
 
 It creates one **Next departure** sensor for each selected stop and includes an LED-style dashboard card inspired by Brighton's roadside bus signs.
 
-> [!NOTE]
-> This integration is not yet included in the default HACS catalogue. Install it by adding this repository to HACS as a custom repository, or install it manually.
-
 ## Features
 
 - Search for stops by name during setup
@@ -26,20 +23,10 @@ It creates one **Next departure** sensor for each selected stop and includes an 
 
 [HACS](https://www.hacs.xyz/) must already be installed and configured.
 
-1. Open **HACS** in Home Assistant.
-2. Select the three-dot menu in the top-right corner.
-3. Select **Custom repositories**.
-4. Enter this repository URL:
-
-   ```text
-   https://github.com/MrSleeps/Brighton-Bus-Times-Home-Assistant-Custom-Component
-   ```
-
-5. Select **Integration** as the category.
-6. Select **Add**.
-7. Find and open **Brighton Bus Times** in HACS.
-8. Select **Download** and install the latest version.
-9. Restart Home Assistant.
+1. Open **Marketplace** in Home Assistant.
+2. Find and open **Brighton Bus Times** in Marketplace.
+3. Select **Download** and install the latest version.
+4. Restart Home Assistant.
 
 HACS installs integrations under your Home Assistant `custom_components` directory. This custom-repository process follows the [official HACS instructions](https://www.hacs.xyz/docs/faq/custom_repositories/).
 
